@@ -9,9 +9,9 @@ Section: web
 Priority: optional
 Homepage: https://github.com/usr-terminal-lab/debug-mini-games
 Filename: ./minigames-debug_1.0.4-1_all.deb
-Size: 86002
-MD5sum: 5836e640108763739e095495d83413d0
-SHA256: 5d3a41526fe0ec04bd8a022eeded809639e6327c928739a69fe58a28460fac20
+Size: 86510
+MD5sum: 03bd50a1326572ff408247ba3224b272
+SHA256: 8c8d67d8beee81e1f397ca8e406bff63d8298912c8e995252fa78dd06a25809b
 Description: 13 offline browser mini games, debug build
  The debug build of the single-file Mini Games collection: the same 13
  lightweight browser mini games with a bilingual English/Chinese
