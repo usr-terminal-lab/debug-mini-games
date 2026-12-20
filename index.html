@@ -18,7 +18,7 @@ h1{font-size:19px;margin:0}
 #frame{width:100%;height:100%;border:0;display:block}
 #back{position:fixed;left:10px;bottom:10px;z-index:10;display:none;background:#1f3a5f;color:#fff;border:0;border-radius:20px;padding:9px 15px;font-size:14px}
 </style></head><body>
-<header><div class="brand"><h1 id="ttl">Mini Games</h1><span class="ver">v1.0.7</span></div><div class="lang"><a id="aen" class="on" href="#">EN</a><a id="azh" href="#">中文</a></div></header>
+<header><div class="brand"><h1 id="ttl">Mini Games</h1><span class="ver">v1.0.1-debug</span></div><div class="lang"><a id="aen" class="on" href="#">EN</a><a id="azh" href="#">中文</a></div></header>
 <div class="grid" id="grid"></div>
 <div id="view"><iframe id="frame"></iframe></div>
 <button id="back">← Back</button>
@@ -71,13 +71,18 @@ document.getElementById('aen').onclick=function(e){e.preventDefault();lang='en';
 document.getElementById('azh').onclick=function(e){e.preventDefault();lang='zh';render();};
 b.onclick=function(){ v.style.display='none'; b.style.display='none'; f.removeAttribute('srcdoc'); f.src='about:blank'; };
 render();
-</script><div id="dbg" style="position:fixed;right:10px;bottom:10px;z-index:99999;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:#9fe8b0;background:#0b1220ee;border:1px solid #2b4a66;border-radius:10px;box-shadow:0 8px 24px #0008;max-width:330px">
+</script><div id="dbg" style="position:fixed;right:10px;bottom:10px;z-index:99999;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#9fe8b0;background:#0b1220f2;border:1px solid #2b4a66;border-radius:10px;box-shadow:0 8px 24px #0008;max-width:min(340px,92vw)">
   <div id="dbgbar" style="padding:6px 10px;display:flex;align-items:center;gap:8px;cursor:pointer">
-    <b style="color:#7ee787">DEBUG 1.0.0</b><span id="dbgdot" style="color:#7ee787">●</span><span style="opacity:.5;margin-left:auto">点击展开</span>
+    <b style="color:#7ee787">DEBUG 1.0.1</b><span id="dbgdot" style="color:#7ee787">●</span><span id="dbgtog" style="opacity:.5;margin-left:auto">点击展开</span>
   </div>
   <div id="dbgbody" style="padding:0 10px 9px;display:none">
-    <div id="dbginfo" style="color:#9fb6cc;white-space:pre-wrap"></div>
-    <div id="dbgerr" style="margin-top:6px;color:#ff9b8a;max-height:96px;overflow:auto;white-space:pre-wrap"></div>
+    <div style="height:1px;background:#1e3a52;margin:0 0 7px"></div>
+    <div id="dbggame" style="color:#cfd8e3;white-space:pre-wrap"></div>
+    <div style="color:#5d7a92;margin-top:7px;font-size:11px">游戏状态</div>
+    <div id="dbgstat" style="color:#9fb6cc;white-space:pre-wrap"></div>
+    <div style="color:#5d7a92;margin-top:7px;font-size:11px">事件日志</div>
+    <div id="dbglog" style="color:#8fb3c9;white-space:pre-wrap;max-height:110px;overflow:auto"></div>
+    <div id="dbgerr" style="margin-top:5px;color:#ff9b8a;white-space:pre-wrap;max-height:66px;overflow:auto"></div>
     <div style="margin-top:8px;display:flex;gap:8px">
       <button id="dbgcopy" style="padding:4px 9px;font-size:11px;border-radius:7px;border:1px solid #2b4a66;background:#17263a;color:#cfd8e3">复制日志</button>
       <button id="dbgclear" style="padding:4px 9px;font-size:11px;border-radius:7px;border:1px solid #2b4a66;background:#17263a;color:#cfd8e3">清空</button>
@@ -86,51 +91,81 @@ render();
 </div>
 <script>
 (function(){
-  var BASE='1.0.7', VER='1.0.0-debug';
-  var errs=[], cur='(menu)', open=false, ready='-', t0=Date.now();
-  var body=document.getElementById('dbgbody'), info=document.getElementById('dbginfo'),
-      ebox=document.getElementById('dbgerr'), dot=document.getElementById('dbgdot'), bar=document.getElementById('dbgbar');
-  bar.onclick=function(){
-    open=!open; body.style.display=open?'block':'none';
-    bar.lastElementChild.textContent = open?'点击收起':'点击展开';
-  };
-  function log(kind,msg){
-    errs.push((new Date().toISOString().slice(11,23))+' ['+kind+'] '+msg);
-    if(errs.length>40) errs.shift();
-    ebox.textContent = errs.slice(-6).join('\n');
-    dot.style.color = kind==='error'?'#ff6b6b':'#7ee787';
-  }
-  window.addEventListener('error', function(e){ log('error', (e.message||'script error')+' @'+(e.filename||'inline')+':'+(e.lineno||0)); });
-  window.addEventListener('unhandledrejection', function(e){ log('reject', String(e.reason)); });
+  var BASE='1.0.7', VER='1.0.1';
+  var logs=[], cur='(menu)', open=false, lastSig='', state='idle', stat=['-'];
+  var body=document.getElementById('dbgbody'), gbox=document.getElementById('dbggame'),
+      sbox=document.getElementById('dbgstat'), lbox=document.getElementById('dbglog'),
+      ebox=document.getElementById('dbgerr'), dot=document.getElementById('dbgdot'),
+      bar=document.getElementById('dbgbar'), tog=document.getElementById('dbgtog');
+  function ts(){var d=new Date(),p=function(n){return (n<10?'0':'')+n;};return p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());}
+  function add(kind,msg){ logs.push(ts()+' ['+kind+'] '+msg); if(logs.length>80) logs.shift(); paint(); if(kind==='error') dot.style.color='#ff6b6b'; }
+  function paint(){ lbox.textContent=logs.slice(-9).join('\n'); }
+  bar.onclick=function(){ open=!open; body.style.display=open?'block':'none'; tog.textContent=open?'点击收起':'点击展开'; };
+  window.addEventListener('error', function(e){ add('error',(e.message||'script error')+' @'+(e.lineno||0)+':'+(e.colno||0)); });
+  window.addEventListener('unhandledrejection', function(e){ add('error','promise '+String(e.reason)); });
   var grid=document.getElementById('grid');
   if(grid) grid.addEventListener('click', function(e){
-    var b=e.target.closest('.card'); if(!b) return;
-    var nm=b.querySelector('.nm'); cur = nm?nm.textContent:'(unknown)';
-    log('open', cur);
+    var c=e.target.closest('.card'); if(!c) return;
+    var nm=c.querySelector('.nm'); cur=nm?nm.textContent:'(unknown)';
+    state='loading'; stat=['载入中…']; add('open', cur);
+    setTimeout(hookFrame, 500); setTimeout(hookFrame, 1500);
   }, true);
-  document.getElementById('back').addEventListener('click', function(){ cur='(menu)'; ready='-'; log('back','menu'); }, true);
-  function tick(){
-    var f=document.getElementById('frame'), d=null, len=0;
-    try{ d=f&&f.contentDocument; if(d&&d.body) len=d.body.innerHTML.length; }catch(e){}
-    ready = d? (d.readyState||'?')+' / '+(d.title||'') : 'about:blank';
-    var keys=[]; try{ for(var i=0;i<localStorage.length;i++) keys.push(localStorage.key(i)); }catch(e){}
-    var mem=''; try{ if(performance.memory) mem=' jsHeap '+Math.round(performance.memory.usedJSHeapSize/1048576)+'MB'; }catch(e){}
-    info.textContent =
-      'version  '+VER+'  (base '+BASE+')'+
-      '\ngame     '+cur+
-      '\nframe    '+ready+
-      '\ndocSize  '+len+' B'+
-      '\nviewport '+innerWidth+'x'+innerHeight+' @'+devicePixelRatio+'x'+
-      '\nuptime   '+Math.round((Date.now()-t0)/1000)+'s'+mem+
-      '\nstorage  '+(keys.length?keys.join(','):'(none)')+
-      '\nua       '+navigator.userAgent.slice(0,60);
+  var bk=document.getElementById('back');
+  if(bk) bk.addEventListener('click', function(){ cur='(menu)'; state='idle'; stat=['-']; add('back','返回菜单'); }, true);
+  var fr=document.getElementById('frame');
+  if(fr) fr.addEventListener('load', function(){
+    try{ var t=fr.contentDocument && fr.contentDocument.title; if(t && cur!=='(menu)') add('load', t); }catch(e){}
+    hookFrame();
+  });
+  function hookFrame(){
+    try{
+      var w=fr&&fr.contentWindow; if(!w || w.__mgDbg) return; w.__mgDbg=1;
+      w.addEventListener('error', function(e){ add('error','(game) '+(e.message||'?')+' @'+(e.lineno||0)); });
+    }catch(e){}
   }
-  document.getElementById('dbgclear').onclick=function(){ errs=[]; ebox.textContent=''; dot.style.color='#7ee787'; };
+  function scan(){
+    var d=null; try{ d=fr&&fr.contentDocument; }catch(e){}
+    if(!d || !d.body || !d.body.innerHTML || d.body.innerHTML.length<80){ state='idle'; stat=['-']; return; }
+    var out=[], seen={};
+    ['msg','sub','hud','status','score','tip','timer','time'].forEach(function(k){
+      var e=d.getElementById(k); if(!e) return;
+      var t=(e.textContent||'').trim(); if(!t) return;
+      if(t.length>90) t=t.slice(0,88)+'…';
+      if(seen[t]) return; seen[t]=1; out.push('#'+k+'  '+t);
+    });
+    var re=/(hud|score|pts|step|moves?|turn|timer?|left|remain|count|combo|level|lives?|status|msg|result|progress|hit|miss|sub)/i;
+    var els=d.querySelectorAll('body *');
+    for(var i=0;i<els.length && out.length<6;i++){
+      var e=els[i]; if(e.children && e.children.length) continue;
+      var id=e.id||'', cl=(typeof e.className==='string'?e.className:'');
+      if(!(re.test(id)||re.test(cl))) continue;
+      var t=(e.textContent||'').trim(); if(!t || t.length>90) continue;
+      if(seen[t]) continue; seen[t]=1; out.push((id?'#'+id+'  ':'')+t);
+    }
+    var all=(d.body.innerText||'');
+    if(/you win|you won|你赢了|胜利|game over|游戏结束|时间到|time's up|出局|失败|you lose/i.test(all)) state='finished';
+    else state='playing';
+    if(!out.length){
+      out=all.split('\n').map(function(x){return x.trim();}).filter(function(x){return x && x.length<60;}).slice(0,4);
+    }
+    stat = out.length? out : ['(无状态文本)'];
+  }
+  function tick(){
+    scan();
+    gbox.innerHTML='版本    <b style="color:#7ee787">'+VER+'-debug</b>  <span style="color:#5d7a92">(base '+BASE+')</span>\n游戏    <b style="color:#cfd8e3">'+cur+'</b>\n状态    '+({idle:'菜单 / 未开始',loading:'载入中',playing:'进行中',finished:'已结束'}[state]||state);
+    sbox.textContent = stat.join('\n');
+    var sig=state+'|'+stat.join(' / ');
+    if(sig!==lastSig){ if(lastSig && state!=='idle') add('state', sig); lastSig=sig; }
+  }
+  document.getElementById('dbgclear').onclick=function(){ logs=[]; paint(); ebox.textContent=''; dot.style.color='#7ee787'; };
   document.getElementById('dbgcopy').onclick=function(){
-    var txt='Mini Games '+VER+' (base '+BASE+')\n'+info.textContent+'\n--log--\n'+errs.join('\n');
-    try{ navigator.clipboard.writeText(txt); log('copy','log copied'); }catch(e){ log('error','clipboard blocked'); }
+    var txt='Mini Games '+VER+'-debug (base '+BASE+')\n'
+      +'游戏: '+cur+'  状态: '+state+'\n'
+      +'游戏状态:\n'+stat.join('\n')+'\n--log--\n'+logs.join('\n');
+    try{ navigator.clipboard.writeText(txt); add('copy','已复制 '+logs.length+' 行'); }
+    catch(e){ ebox.textContent='剪贴板被拦截，请长按日志复制'; }
   };
-  setInterval(tick, 500); tick();
+  setInterval(tick, 400); tick();
 })();
 </script>
 </body></html>
