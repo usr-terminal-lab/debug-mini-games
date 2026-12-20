@@ -8,6 +8,8 @@ What changed in 1.0.4 (pre-release): the capsule position is stored in a plain t
 What changed in 1.0.3: the debug capsule can be dragged — hold the green bar and move it anywhere, and the position is kept in `localStorage`. A tap still opens and closes the panel.
 What changed in 1.0.2: the whole single-file HTML is now the stable 1.0.9 build (the English Balloon Pop page says `points` instead of the Chinese unit), and the debug panel is kept — it is still the capsule in the bottom right corner, now labelled DEBUG 1.0.2 and reporting base 1.0.9.
 
+The `minigames-debug` launcher opens the real Google Chrome (`google-chrome-stable` or `google-chrome`) in app mode. Chromium and other Chromium builds are deliberately not used: if Google Chrome is missing, the launcher prints the install command and exits instead of starting another browser.
+
 ## The DEBUG panel
 
 Capsule at the bottom-right corner. Tap it to expand.
