@@ -1,17 +1,17 @@
 Package: minigames-debug
-Version: 1.0.3-1
+Version: 1.0.4-1
 Architecture: all
 Maintainer: usr-terminal-lab <usr-terminal-lab@users.noreply.github.com>
-Installed-Size: 212
+Installed-Size: 216
 Depends: sensible-utils | xdg-utils
 Recommends: chromium | firefox | google-chrome-stable
 Section: web
 Priority: optional
 Homepage: https://github.com/usr-terminal-lab/debug-mini-games
-Filename: ./minigames-debug_1.0.3-1_all.deb
-Size: 84936
-MD5sum: 63c161d0d58bd84c5aabdab51fea9f68
-SHA256: e6488a6d9da35ef2663c7e344751612000a59ef312dee6e34cfb9d9aec93d956
+Filename: ./minigames-debug_1.0.4-1_all.deb
+Size: 85960
+MD5sum: ca76dd7a2bcbb93cfdb95bee67bcae4a
+SHA256: 9269000112c5cf74a7932932c6c8683d8877a371d95c26222c23fd29d95f3c01
 Description: 13 offline browser mini games, debug build
  The debug build of the single-file Mini Games collection: the same 13
  lightweight browser mini games with a bilingual English/Chinese
