@@ -10,6 +10,14 @@ What changed in 1.0.2: the whole single-file HTML is now the stable 1.0.9 build 
 
 The `minigames-debug` launcher opens the real Google Chrome (`google-chrome-stable` or `google-chrome`) in app mode. Chromium and other Chromium builds are deliberately not used: if Google Chrome is missing, the launcher prints the install command and exits instead of starting another browser.
 
+## Screenshots
+
+Both shots are the real page from this repository's latest release, opened at phone width.
+
+| Home | Achievements |
+|---|---|
+| ![Home screen](docs/screenshots/01-home.png) | ![Achievement panel](docs/screenshots/02-achievements.png) |
+
 ## The DEBUG panel
 
 Capsule at the bottom-right corner. Tap it to expand.
